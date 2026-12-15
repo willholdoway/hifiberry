@@ -121,6 +121,7 @@ class AudioControlClient:
                 "GET",
                 (
                     "/api/volume/state",
+                    "/api/audiocontrol/volume/state",
                     "/api/pipewire/v1/volume",
                 ),
             )
@@ -327,7 +328,9 @@ class AudioControlClient:
             "POST",
             (
                 "/api/volume/set",
-                "/api/pipewire/v1/volume",
+                # HiFiBerryOS NG serves AudioControl under /api/audiocontrol/.
+                # /api/pipewire/v1/volume is read-only there (405 on POST).
+                "/api/audiocontrol/volume/set",
             ),
             json={"percentage": max(0.0, min(100.0, percentage))},
         )
@@ -336,12 +339,18 @@ class AudioControlClient:
 
     async def async_volume_up(self) -> None:
         """Increase volume by the API default amount."""
-        response = await self._request("POST", "/api/volume/increase")
+        response = await self._request_first(
+            "POST",
+            ("/api/volume/increase", "/api/audiocontrol/volume/increase"),
+        )
         self.volume = response.get("new_state") or self.volume
         self.connected = True
 
     async def async_volume_down(self) -> None:
         """Decrease volume by the API default amount."""
-        response = await self._request("POST", "/api/volume/decrease")
+        response = await self._request_first(
+            "POST",
+            ("/api/volume/decrease", "/api/audiocontrol/volume/decrease"),
+        )
         self.volume = response.get("new_state") or self.volume
         self.connected = True
